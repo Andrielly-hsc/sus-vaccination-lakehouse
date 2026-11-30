@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F03 — Batch ingestion into bronze](../features/F03-batch-ingestion-bronze.md) |
-| **Status** | In Review |
+| **Status** | Done |
 | **Estimate** | 3 h |
 | **Depends on** | [F03-T02](F03-T02-landing-zone-layout.md), [F02-T05](F02-T05-contract-loader-and-schema-generation.md) |
 | **Branch** | `feat/F03-T03-bronze-batch-load` |

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F03 — Batch ingestion into bronze](../features/F03-batch-ingestion-bronze.md) |
-| **Status** | In Review |
+| **Status** | Done |
 | **Estimate** | 3 h |
 | **Depends on** | [F02-T01](F02-T01-source-discovery.md) |
 | **Branch** | `feat/F03-T01-downloader` |
