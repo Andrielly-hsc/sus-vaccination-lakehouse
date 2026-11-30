@@ -12,7 +12,12 @@ SCRIPT = ROOT / "scripts" / "validate_contracts.py"
 
 #: Tables listed in ARCHITECTURE.md §5.2 that must have a contract (schema object name).
 REQUIRED_TABLES = {
-    "bronze": {"sipni_doses_raw", "ref_ibge_municipalities", "ref_sinasc_live_births"},
+    "bronze": {
+        "sipni_doses_raw",
+        "sipni_dose_events_raw",
+        "ref_ibge_municipalities",
+        "ref_sinasc_live_births",
+    },
     "silver": {"vaccination_doses", "quarantine_doses", "late_arrivals", "dim_establishment"},
     "gold": {
         "dim_municipality",
