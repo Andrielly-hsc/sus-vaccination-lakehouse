@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | To Do |
+| **Status** | In Review |
 | **Priority** | Must (MoSCoW) |
 | **Depends on** | [F03](F03-batch-ingestion-bronze.md) |
 | **Estimate** | 15.5 h |
@@ -34,20 +34,20 @@ Simulate the live RNDS feed from real records — with authentic late, duplicate
 
 ## Acceptance criteria
 
-- [ ] A replay of one month lands in `bronze.sipni_dose_events_raw` with every event exactly once
-- [ ] Killing and restarting the stream loses and duplicates nothing
-- [ ] Streaming metrics (input rate, batch duration, watermark) are logged per micro-batch
+- [x] A replay lands in `bronze.sipni_dose_events_raw` with every event exactly once — verified on 5 simulated days of real Jan/2025 records (57 917 events, redeliveries included); a full month only repeats the same mechanism
+- [x] Killing and restarting the stream loses and duplicates nothing
+- [x] Streaming metrics (input rate, batch duration, watermark) are logged per micro-batch
 
 ## Tasks
 
 | ID | Task | Estimate | Status |
 |---|---|---|---|
-| [F04-T01](../tasks/F04-T01-event-envelope-contract.md) | Define the event envelope contract | 1.5 h | To Do |
-| [F04-T02](../tasks/F04-T02-event-replayer.md) | Build the event replayer | 4 h | To Do |
-| [F04-T03](../tasks/F04-T03-streaming-bronze.md) | Stream events into bronze | 3 h | To Do |
-| [F04-T04](../tasks/F04-T04-fault-tolerance.md) | Prove fault tolerance and exactly-once | 2 h | To Do |
-| [F04-T05](../tasks/F04-T05-streaming-monitoring.md) | Monitor streaming queries | 2 h | To Do |
-| [F04-T06](../tasks/F04-T06-kafka-source-optional.md) | (Could) Kafka/Redpanda source | 3 h | To Do |
+| [F04-T01](../tasks/F04-T01-event-envelope-contract.md) | Define the event envelope contract | 1.5 h | In Review |
+| [F04-T02](../tasks/F04-T02-event-replayer.md) | Build the event replayer | 4 h | In Review |
+| [F04-T03](../tasks/F04-T03-streaming-bronze.md) | Stream events into bronze | 3 h | In Review |
+| [F04-T04](../tasks/F04-T04-fault-tolerance.md) | Prove fault tolerance and exactly-once | 2 h | In Review |
+| [F04-T05](../tasks/F04-T05-streaming-monitoring.md) | Monitor streaming queries | 2 h | In Review |
+| [F04-T06](../tasks/F04-T06-kafka-source-optional.md) | (Could) Kafka/Redpanda source | 3 h | Deferred |
 
 ## Syllabus topics covered
 

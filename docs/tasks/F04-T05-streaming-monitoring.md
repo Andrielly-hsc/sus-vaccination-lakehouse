@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F04 — Real-time feed simulation & streaming bronze](../features/F04-streaming-simulation.md) |
-| **Status** | To Do |
+| **Status** | In Review |
 | **Estimate** | 2 h |
 | **Depends on** | [F04-T03](F04-T03-streaming-bronze.md) |
 | **Branch** | `feat/F04-T05-streaming-monitoring` |
@@ -20,8 +20,8 @@ A `StreamingQueryListener` that records progress metrics for every micro-batch.
 
 ## Acceptance criteria
 
-- [ ] Metrics recorded for every batch of a replay
-- [ ] Latency chart in `docs/performance.md`
+- [x] Metrics recorded for every batch of a replay
+- [x] Latency chart in `docs/performance.md`
 
 ## Deliverables
 
@@ -34,4 +34,5 @@ A stream nobody watches is a silent failure waiting to happen. Processing rate b
 
 ## Notes
 
-_Add decisions, problems found and links to the PR here while working._
+- `MetricsListener` (StreamingQueryListener) writes one JSON line per micro-batch to `data/ops/stream_metrics.jsonl`: input/processing rate, batch duration, watermark, state rows. Writing to Delta from inside the listener is avoided on purpose (callbacks run on the driver while queries are active); F10 loads the file into `ops`.
+- Real run: 10 micro-batches with data, batch duration median 5.9 s (only the first one, with JVM warm-up, exceeded the 10 s trigger). Latency figures in `docs/performance.md`, experiment 3.

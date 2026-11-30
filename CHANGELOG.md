@@ -28,3 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Batch ingestion (`vaxlake download`, `reference`, `ingest`): resumable filtering downloader,
   immutable landing zone with manifest, exactly-once bronze load (file source + checkpoint +
   idempotent Delta writes), IBGE, SINASC (aggregated) and seeds; runbook.
+- Simulated real-time feed: event envelope contract, `vaxlake replay` (real registration lags,
+  redeliveries, late deliveries, paced simulated clock) and `vaxlake stream` into bronze with
+  exactly-once writes, graceful stop and per-batch metrics.

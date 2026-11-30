@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F04 — Real-time feed simulation & streaming bronze](../features/F04-streaming-simulation.md) |
-| **Status** | To Do |
+| **Status** | In Review |
 | **Estimate** | 3 h |
 | **Depends on** | [F04-T02](F04-T02-event-replayer.md) |
 | **Branch** | `feat/F04-T03-streaming-bronze` |
@@ -21,8 +21,8 @@ Structured Streaming query from the stream landing folder to `bronze.sipni_dose_
 
 ## Acceptance criteria
 
-- [ ] Events appear in bronze within ~2 trigger intervals
-- [ ] Integration test with `availableNow` passes
+- [x] Events appear in bronze within ~2 trigger intervals
+- [x] Integration test with `availableNow` passes
 
 ## Deliverables
 
@@ -35,4 +35,6 @@ Bronze for streams follows the same rule as for batch: append raw, add provenanc
 
 ## Notes
 
-_Add decisions, problems found and links to the PR here while working._
+- JSON file source with the contract schema (envelope + nested payload), flattened in `foreachBatch` and written with Delta idempotent writes; live (`processingTime`, 10 s) and `availableNow` modes; `vaxlake stream`.
+- Real run: the stream caught up with all 51 772 events 11 s after the replay ended. **End-to-end latency (file published → row in bronze): p50 8 s, p90 12 s, max 15 s** — within the 30 s SLA of the contract.
+- `txnAppId`/`reset_stream` moved to `lakehouse.py`, shared with the batch path.

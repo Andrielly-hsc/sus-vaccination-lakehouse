@@ -77,3 +77,22 @@ two `WRITE` commits.
 **Still open (F08).** The idle re-run spends ~30 s reading bronze's `_source_file` column for the
 pre-flight and again for the reconciliation; both could use Delta file statistics or a small
 `ops` table of loaded files.
+
+## Experiment 3 — live stream latency (F04, 2026-11-30)
+
+**Setup.** `vaxlake stream` (10 s trigger, up to 50 files per micro-batch) consuming
+`vaxlake replay --month 2025-01 --days 3` (real records of ES + SP, 1 simulated day ≈ 30 s,
+15-minute files).
+
+| Measure | Value |
+|---|---:|
+| Events / files | 51 772 / 186 |
+| Producer throughput (replay) | up to ~1 500 events/s |
+| Micro-batches with data | 10 |
+| Batch duration | median 5.9 s, max 18.7 s (first batch: JVM warm-up) |
+| **End-to-end latency** (`_ingested_at − published_at`) | **p50 8 s, p90 12 s, p99 13 s, max 15 s** |
+| Stream caught up after the replay ended | 11 s |
+
+**Reading.** Latency is dominated by the trigger interval (an event waits on average half a
+trigger, plus the batch duration). The contract SLA (30 s) holds with margin. Batches stay below
+the trigger interval after warm-up, so the stream keeps up with this input rate.
