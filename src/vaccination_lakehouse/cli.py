@@ -224,15 +224,19 @@ def stream(
     from vaccination_lakehouse.streaming.listeners import MetricsListener
 
     spark = get_spark(settings, app_name="vaxlake-stream")
-    spark.streams.addListener(
-        MetricsListener(settings.paths.data_dir / "ops" / "stream_metrics.jsonl")
-    )
+    listener = MetricsListener(settings.paths.data_dir / "ops" / "stream_metrics.jsonl")
+    spark.streams.addListener(listener)
     query = start_events_stream(
         spark, settings, available_now=available_now, full_refresh=full_refresh
     )
     typer.echo(f"streaming into bronze.sipni_dose_events_raw (query {query.id}); Ctrl+C to stop")
+    from vaccination_lakehouse.streaming.control import run_until_stopped
+
     try:
-        query.awaitTermination()
-    except KeyboardInterrupt:
-        typer.echo("stopping: the current micro-batch finishes, the checkpoint stays consistent")
-        query.stop()
+        outcome = run_until_stopped(query)
+    finally:
+        # Detach the Python listener and stop Spark while Python is still alive; otherwise the
+        # JVM delivers the last "query terminated" event to a process that is shutting down.
+        spark.streams.removeListener(listener)
+        spark.stop()
+    typer.echo(f"stream {outcome} cleanly; the checkpoint is consistent")
