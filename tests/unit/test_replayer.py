@@ -2,23 +2,15 @@
 
 from __future__ import annotations
 
-import gzip
 import json
 from collections import Counter
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from sipni_fake import csv_bytes, row
+from sipni_fake import land_month, month_rows
 from vaccination_lakehouse.config import Settings
-from vaccination_lakehouse.ingestion.landing import (
-    MANIFEST_NAME,
-    Manifest,
-    ManifestEntry,
-    atomic_write,
-    sha256_file,
-)
 from vaccination_lakehouse.streaming.replayer import BRT, landed_parts, replay, stream_dir
 
 START = datetime(2025, 1, 1, tzinfo=BRT)
@@ -31,44 +23,6 @@ def make_settings(tmp_path: Path, **streaming) -> Settings:
         scope={"ufs": ["ES", "SP"], "start_month": "2025-01", "end_month": "2025-01"},
         streaming={"dup_rate": 0.0, "disorder_rate": 0.0, "interval_minutes": 60, **streaming},
     )
-
-
-def land_month(settings: Settings, rows: list[dict], etag: str = '"e1"') -> None:
-    """Write one landing part and its manifest lines, as the downloader would."""
-    landing = settings.paths.landing_dir
-    part = (
-        landing
-        / "sipni"
-        / "batch"
-        / "2025-01"
-        / f"sipni_2025-01_ES_{etag.strip(chr(34))}_part-0000.csv.gz"
-    )
-    with atomic_write(part) as handle:
-        handle.write(gzip.compress(csv_bytes(rows)))
-    Manifest(landing / "sipni" / MANIFEST_NAME).append(
-        ManifestEntry(
-            kind="file",
-            dataset="sipni",
-            period="2025-01",
-            path=part.relative_to(landing).as_posix(),
-            rows=len(rows),
-            sha256=sha256_file(part),
-            source_etag=etag,
-        ),
-        ManifestEntry(kind="source", dataset="sipni", period="2025-01", source_etag=etag),
-    )
-
-
-def month_rows(n: int = 40) -> list[dict]:
-    """Doses on 1–20 Jan registered 0–30 days later (some after the window)."""
-    rows = []
-    for i in range(n):
-        vaccination = date(2025, 1, 1 + i % 20)
-        registered = date.fromordinal(vaccination.toordinal() + (i * 7) % 31)
-        rows.append(
-            row(i + 1, dt_vacina=vaccination.isoformat(), dt_entrada_rnds=registered.isoformat())
-        )
-    return rows
 
 
 def read_events(settings: Settings) -> list[dict]:
