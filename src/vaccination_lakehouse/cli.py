@@ -164,3 +164,79 @@ def reference(
     spark = get_spark(settings, app_name="vaxlake-reference")
     for result in ingest_reference(spark, settings, force=force):
         typer.echo(f"{result.name:<22} {result.status:<11} {result.rows:>8,} rows")
+
+
+@app.command()
+def replay(
+    month: str = typer.Option(..., "--month", help="Landed vaccination month to replay, YYYY-MM."),
+    start: str = typer.Option(
+        None, "--start", help="Simulated start date (default: 1st of month)."
+    ),
+    days: int = typer.Option(7, "--days", min=1, help="Simulated days of emission to replay."),
+    speed: float = typer.Option(
+        None, "--speed", help="Simulated seconds per real second; 0 = as fast as possible."
+    ),
+    sample: float = typer.Option(1.0, "--sample", min=0.0, max=1.0, help="Share of records."),
+    ufs: str = typer.Option(None, "--ufs", help="Comma-separated facility UFs, e.g. ES."),
+) -> None:
+    """Replay landed records as a live event stream (JSON lines in landing/sipni/stream)."""
+    from datetime import date, datetime, timedelta
+
+    from vaccination_lakehouse.streaming.replayer import BRT
+    from vaccination_lakehouse.streaming.replayer import replay as run_replay
+
+    settings = _load_settings()
+    configure_logging(settings.logging.level, settings.logging.json_format)
+    first = date.fromisoformat(start) if start else date.fromisoformat(f"{month}-01")
+    window_start = datetime(first.year, first.month, first.day, tzinfo=BRT)
+    result = run_replay(
+        settings,
+        month,
+        window_start,
+        window_start + timedelta(days=days),
+        speed=speed,
+        sample=sample,
+        ufs=ufs.split(",") if ufs else None,
+    )
+    typer.echo(
+        f"{result.events:,} events in {result.files} files "
+        f"({result.redeliveries} redelivered, {result.delayed} delayed, "
+        f"{result.skipped_outside_window:,} outside the window)"
+    )
+
+
+@app.command()
+def stream(
+    available_now: bool = typer.Option(
+        False, "--available-now", help="Process the files available now, then stop."
+    ),
+    full_refresh: bool = typer.Option(False, "--full-refresh", help="Reset table and checkpoint."),
+    yes: bool = typer.Option(False, "--yes", help="Confirm --full-refresh without prompting."),
+) -> None:
+    """Stream replayed events into bronze.sipni_dose_events_raw (Ctrl+C stops cleanly)."""
+    settings = _load_settings()
+    configure_logging(settings.logging.level, settings.logging.json_format)
+    if full_refresh and not yes:
+        typer.confirm("Delete bronze.sipni_dose_events_raw and its checkpoint?", abort=True)
+
+    from vaccination_lakehouse.spark import get_spark
+    from vaccination_lakehouse.streaming.bronze_stream import start_events_stream
+    from vaccination_lakehouse.streaming.listeners import MetricsListener
+
+    spark = get_spark(settings, app_name="vaxlake-stream")
+    listener = MetricsListener(settings.paths.data_dir / "ops" / "stream_metrics.jsonl")
+    spark.streams.addListener(listener)
+    query = start_events_stream(
+        spark, settings, available_now=available_now, full_refresh=full_refresh
+    )
+    typer.echo(f"streaming into bronze.sipni_dose_events_raw (query {query.id}); Ctrl+C to stop")
+    from vaccination_lakehouse.streaming.control import run_until_stopped
+
+    try:
+        outcome = run_until_stopped(query)
+    finally:
+        # Detach the Python listener and stop Spark while Python is still alive; otherwise the
+        # JVM delivers the last "query terminated" event to a process that is shutting down.
+        spark.streams.removeListener(listener)
+        spark.stop()
+    typer.echo(f"stream {outcome} cleanly; the checkpoint is consistent")

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F03 — Batch ingestion into bronze](../features/F03-batch-ingestion-bronze.md) |
-| **Status** | In Review |
+| **Status** | Done |
 | **Estimate** | 2 h |
 | **Depends on** | [F03-T04](F03-T04-incremental-idempotent-ingestion.md), [F03-T05](F03-T05-reference-data-ingestion.md) |
 | **Branch** | `feat/F03-T06-ingestion-tests` |

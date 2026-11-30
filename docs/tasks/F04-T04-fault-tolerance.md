@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F04 — Real-time feed simulation & streaming bronze](../features/F04-streaming-simulation.md) |
-| **Status** | To Do |
+| **Status** | In Review |
 | **Estimate** | 2 h |
 | **Depends on** | [F04-T03](F04-T03-streaming-bronze.md) |
 | **Branch** | `feat/F04-T04-fault-tolerance` |
@@ -20,8 +20,8 @@ Demonstrate and document what happens on crash, restart and code changes.
 
 ## Acceptance criteria
 
-- [ ] Restart test passes: emitted = ingested, no duplicates by `event_id` beyond injected ones
-- [ ] `docs/runbook.md` has a streaming section
+- [x] Restart test passes: emitted = ingested, no duplicates by `event_id` beyond injected ones
+- [x] `docs/runbook.md` has a streaming section
 
 ## Deliverables
 
@@ -34,4 +34,8 @@ Exactly-once is an end-to-end property (replayable source + checkpoint + idempot
 
 ## Notes
 
-_Add decisions, problems found and links to the PR here while working._
+- Integration test: live stream stopped after 2 micro-batches, restarted with `availableNow`: emitted = ingested.
+- **Bug found in the real run:** Ctrl+C killed the process with a `Py4JError` (PySpark's own SIGINT handler calls the JVM while the main thread is blocked in `awaitTermination`). Fixed with `streaming/control.run_until_stopped`: the signal handler only records the request; the loop waits in Python and calls `query.stop()`, then the listener is detached and Spark stopped before exit.
+- Correction of my own wording: `query.stop()` **interrupts** a running micro-batch (it does not wait for it). Safe because the batch is replayed from its checkpoint offset and the idempotent write prevents duplicates.
+- Verified live twice: interrupted mid-replay, caught up with `--available-now`. Final bronze: **57 917 events = 51 772 + 5 149 + 996** (sum of the three replays), **57 354 distinct ids** (difference 563 = injected redeliveries 506 + 48 + 9), 0 py4j errors.
+- Runbook §2: checkpoint contents, when a restart with the same checkpoint is (not) safe, backfills.

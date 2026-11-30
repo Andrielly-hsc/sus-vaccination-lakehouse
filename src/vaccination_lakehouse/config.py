@@ -109,6 +109,22 @@ class PathsConfig(BaseModel):
         return self.checkpoints_dir / query_name
 
 
+class StreamingConfig(BaseModel):
+    """Simulated real-time feed and streaming queries (F04)."""
+
+    speed: float = Field(
+        default=2880.0, ge=0, description="Simulated seconds per real second (2880: 1 day ≈ 30 s)."
+    )
+    interval_minutes: int = Field(default=15, ge=1, description="Simulated minutes per file.")
+    dup_rate: float = Field(default=0.01, ge=0, le=0.5, description="Share of events redelivered.")
+    disorder_rate: float = Field(
+        default=0.02, ge=0, le=0.5, description="Share of events delivered in a later file."
+    )
+    seed: int = 42
+    trigger_seconds: int = Field(default=10, ge=1)
+    max_files_per_trigger: int = Field(default=50, ge=1)
+
+
 class IngestionConfig(BaseModel):
     """Download and landing settings (F03)."""
 
@@ -221,6 +237,7 @@ class Settings(BaseSettings):
     paths: PathsConfig = PathsConfig()
     spark: SparkConfig = SparkConfig()
     ingestion: IngestionConfig = IngestionConfig()
+    streaming: StreamingConfig = StreamingConfig()
     privacy: PrivacyConfig = PrivacyConfig()
     logging: LoggingConfig = LoggingConfig()
 

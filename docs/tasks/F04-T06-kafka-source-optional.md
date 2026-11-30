@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F04 — Real-time feed simulation & streaming bronze](../features/F04-streaming-simulation.md) |
-| **Status** | To Do |
+| **Status** | Deferred |
 | **Priority** | Could (optional) |
 | **Estimate** | 3 h |
 | **Depends on** | [F04-T04](F04-T04-fault-tolerance.md) |
@@ -35,4 +35,4 @@ Kafka is the most common streaming backbone. Keeping the envelope broker-agnosti
 
 ## Notes
 
-_Add decisions, problems found and links to the PR here while working._
+- Not done in this iteration (*Could*). The envelope is broker-agnostic, so a Kafka source can replace the file source later; ADR-0004 explains the choice.

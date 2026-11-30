@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In Review |
+| **Status** | Done |
 | **Priority** | Must (MoSCoW) |
 | **Depends on** | [F02](F02-source-discovery-and-data-contracts.md) |
 | **Estimate** | 14 h |
@@ -43,12 +43,12 @@ Load historical SI-PNI months and reference data into bronze Delta tables increm
 
 | ID | Task | Estimate | Status |
 |---|---|---|---|
-| [F03-T01](../tasks/F03-T01-downloader.md) | Build a resumable, filtering downloader | 3 h | In Review |
-| [F03-T02](../tasks/F03-T02-landing-zone-layout.md) | Define the landing zone and manifest | 1 h | In Review |
-| [F03-T03](../tasks/F03-T03-bronze-batch-load.md) | Load CSV extracts into bronze Delta | 3 h | In Review |
-| [F03-T04](../tasks/F03-T04-incremental-idempotent-ingestion.md) | Make ingestion incremental and idempotent | 3 h | In Review |
-| [F03-T05](../tasks/F03-T05-reference-data-ingestion.md) | Ingest reference data | 2 h | In Review |
-| [F03-T06](../tasks/F03-T06-ingestion-tests.md) | Test the ingestion layer | 2 h | In Review |
+| [F03-T01](../tasks/F03-T01-downloader.md) | Build a resumable, filtering downloader | 3 h | Done |
+| [F03-T02](../tasks/F03-T02-landing-zone-layout.md) | Define the landing zone and manifest | 1 h | Done |
+| [F03-T03](../tasks/F03-T03-bronze-batch-load.md) | Load CSV extracts into bronze Delta | 3 h | Done |
+| [F03-T04](../tasks/F03-T04-incremental-idempotent-ingestion.md) | Make ingestion incremental and idempotent | 3 h | Done |
+| [F03-T05](../tasks/F03-T05-reference-data-ingestion.md) | Ingest reference data | 2 h | Done |
+| [F03-T06](../tasks/F03-T06-ingestion-tests.md) | Test the ingestion layer | 2 h | Done |
 
 ## Syllabus topics covered
 

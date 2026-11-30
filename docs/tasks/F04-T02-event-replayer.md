@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F04 — Real-time feed simulation & streaming bronze](../features/F04-streaming-simulation.md) |
-| **Status** | To Do |
+| **Status** | In Review |
 | **Estimate** | 4 h |
 | **Depends on** | [F04-T01](F04-T01-event-envelope-contract.md), [F03-T02](F03-T02-landing-zone-layout.md) |
 | **Branch** | `feat/F04-T02-event-replayer` |
@@ -22,9 +22,9 @@ A CLI that replays landing records as a live event stream in accelerated event t
 
 ## Acceptance criteria
 
-- [ ] Same seed → identical files
-- [ ] Lag distribution of emitted events matches the source distribution (test)
-- [ ] No partially written file is ever visible
+- [x] Same seed → identical files
+- [x] Lag distribution of emitted events matches the source distribution (test)
+- [x] No partially written file is ever visible
 
 ## Deliverables
 
@@ -37,4 +37,7 @@ Simulations are only useful if they are realistic and reproducible. Deriving lat
 
 ## Notes
 
-_Add decisions, problems found and links to the PR here while working._
+- Memory-bounded external sort: pass 1 buckets the window's rows by emission day into temporary files, pass 2 sorts one day at a time as text (no JSON parsing). Reading the 2.75 M landed rows takes ~1.5 min before the first event is emitted.
+- Deterministic per seed (verified by a test comparing two runs, ignoring the wall-clock `published_at`). Pacing checked with a fake clock: the run ends exactly when the simulated clock reaches the last slot.
+- Real run: 3 simulated days of Jan/2025 → **51 772 events in 186 files, 506 redeliveries, 1 020 late deliveries**, 156 s at 1 day ≈ 30 s.
+- **Limitation found:** with only Jan/2025 landed, the events emitted on 1–3 January are vaccinations of those same days (no lag > 7 days). To see late arrivals in the stream, land the previous months too (their late registrations are emitted in January).

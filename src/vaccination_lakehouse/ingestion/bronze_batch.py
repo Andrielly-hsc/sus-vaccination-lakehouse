@@ -15,9 +15,7 @@ This is the *Auto Loader* pattern built from open-source parts:
 from __future__ import annotations
 
 import logging
-import shutil
 import time
-import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -34,7 +32,7 @@ from vaccination_lakehouse.ingestion.landing import (
     sipni_batch_dir,
     sipni_dir,
 )
-from vaccination_lakehouse.lakehouse import ensure_table
+from vaccination_lakehouse.lakehouse import ensure_table, reset_stream, txn_app_id
 from vaccination_lakehouse.logging_setup import RUN_ID
 
 logger = logging.getLogger(__name__)
@@ -73,15 +71,6 @@ def read_landing(spark: SparkSession, settings: Settings, contract: SchemaObject
         .load(str(sipni_batch_dir(settings.paths.landing_dir) / "*"))
         .withColumn("_source_file", F.col("_metadata.file_path"))
     )
-
-
-def _txn_app_id(checkpoint: Path) -> str:
-    """Stable id for Delta idempotent writes, stored next to (and deleted with) the checkpoint."""
-    marker = checkpoint.parent / f"{checkpoint.name}.txn_app_id"
-    if not marker.exists():
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text(f"{QUERY_NAME}-{uuid.uuid4()}", encoding="utf-8")
-    return marker.read_text(encoding="utf-8").strip()
 
 
 def loaded_files(spark: SparkSession, path: Path) -> set[str]:
@@ -124,9 +113,7 @@ def ingest_sipni(
     checkpoint = settings.paths.checkpoint_path(QUERY_NAME)
     if full_refresh:
         logger.warning("full refresh: deleting %s and its checkpoint", TABLE)
-        shutil.rmtree(path, ignore_errors=True)
-        shutil.rmtree(checkpoint, ignore_errors=True)
-        checkpoint.parent.joinpath(f"{checkpoint.name}.txn_app_id").unlink(missing_ok=True)
+        reset_stream(path, checkpoint)
 
     started = time.monotonic()
     ensure_table(
@@ -138,7 +125,7 @@ def ingest_sipni(
         "pre-flight: %d new landing files verified in %.1fs", new_files, time.monotonic() - started
     )
 
-    app_id = _txn_app_id(checkpoint)
+    app_id = txn_app_id(checkpoint, QUERY_NAME)
     columns = contract.columns
     # File name → SHA-256 recorded at landing time. Looked up per row inside Spark: no extra
     # scan or cache of the micro-batch. A file missing from the manifest gets a null hash and

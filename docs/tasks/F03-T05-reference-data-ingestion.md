@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Feature** | [F03 — Batch ingestion into bronze](../features/F03-batch-ingestion-bronze.md) |
-| **Status** | In Review |
+| **Status** | Done |
 | **Estimate** | 2 h |
 | **Depends on** | [F02-T03](F02-T03-reference-data-sources.md), [F03-T02](F03-T02-landing-zone-layout.md) |
 | **Branch** | `feat/F03-T05-reference-data-ingestion` |
