@@ -203,3 +203,36 @@ def replay(
         f"({result.redeliveries} redelivered, {result.delayed} delayed, "
         f"{result.skipped_outside_window:,} outside the window)"
     )
+
+
+@app.command()
+def stream(
+    available_now: bool = typer.Option(
+        False, "--available-now", help="Process the files available now, then stop."
+    ),
+    full_refresh: bool = typer.Option(False, "--full-refresh", help="Reset table and checkpoint."),
+    yes: bool = typer.Option(False, "--yes", help="Confirm --full-refresh without prompting."),
+) -> None:
+    """Stream replayed events into bronze.sipni_dose_events_raw (Ctrl+C stops cleanly)."""
+    settings = _load_settings()
+    configure_logging(settings.logging.level, settings.logging.json_format)
+    if full_refresh and not yes:
+        typer.confirm("Delete bronze.sipni_dose_events_raw and its checkpoint?", abort=True)
+
+    from vaccination_lakehouse.spark import get_spark
+    from vaccination_lakehouse.streaming.bronze_stream import start_events_stream
+    from vaccination_lakehouse.streaming.listeners import MetricsListener
+
+    spark = get_spark(settings, app_name="vaxlake-stream")
+    spark.streams.addListener(
+        MetricsListener(settings.paths.data_dir / "ops" / "stream_metrics.jsonl")
+    )
+    query = start_events_stream(
+        spark, settings, available_now=available_now, full_refresh=full_refresh
+    )
+    typer.echo(f"streaming into bronze.sipni_dose_events_raw (query {query.id}); Ctrl+C to stop")
+    try:
+        query.awaitTermination()
+    except KeyboardInterrupt:
+        typer.echo("stopping: the current micro-batch finishes, the checkpoint stays consistent")
+        query.stop()
