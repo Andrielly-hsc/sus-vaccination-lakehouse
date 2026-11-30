@@ -1,0 +1,703 @@
+# Generated once from the source contract (F04-T01); edit by hand from now on.
+apiVersion: v3.2.0
+kind: DataContract
+id: vaxlake-bronze-sipni-dose-events-raw
+name: Bronze SI-PNI dose events (simulated RNDS feed)
+version: 0.1.0
+status: proposed
+domain: public-health-immunisation
+dataProduct: sus-vaccination-lakehouse
+description:
+  purpose: 'Append-only copy of every event of the simulated real-time feed: envelope (routing, timing,
+    versioning) plus the dose record, flattened into the same columns as the batch path so silver can
+    merge both.'
+  usage: 'Read only by the streaming silver job (F05-T04). Delivery is at-least-once: consumers must deduplicate
+    on event_id and dose_id.'
+  limitations: 'Simulated from real records (ADR-0004): event_time and emitted_at have synthesised times
+    of day; delays come from the real registration lag. Same privacy restrictions as bronze.sipni_doses_raw.'
+servers:
+- server: lakehouse-local
+  type: local
+  path: data/lakehouse/bronze/
+  format: delta
+  environment: dev
+schema:
+- name: sipni_dose_events_raw
+  physicalName: bronze.sipni_dose_events_raw
+  physicalType: table
+  description: 'One row per received event, duplicates included. Event file format: JSON lines, one object
+    per event with the envelope fields and a ''payload'' object holding the 56 source fields as text.'
+  dataGranularityDescription: One row per delivered event (a redelivered event appears twice with the
+    same event_id).
+  properties:
+  - name: event_id
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: Envelope id (UUID). A redelivered event (at-least-once) repeats the same id.
+    transformSourceObjects:
+    - event.event_id
+    criticalDataElement: true
+  - name: event_type
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: Kind of event.
+    transformSourceObjects:
+    - event.event_type
+    enum:
+    - value: immunization.registered
+  - name: schema_version
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: Version of the event schema (SemVer major.minor).
+    transformSourceObjects:
+    - event.schema_version
+    examples:
+    - '1.0'
+  - name: event_time
+    logicalType: timestamp
+    physicalType: timestamp
+    required: true
+    classification: technical
+    description: When the vaccination happened (event time). The open data has only the date; the time
+      of day is synthesised by the replayer within facility opening hours.
+    transformSourceObjects:
+    - event.event_time
+  - name: emitted_at
+    logicalType: timestamp
+    physicalType: timestamp
+    required: true
+    classification: technical
+    description: 'Simulated moment the record reached the RNDS (processing time): registration date from
+      the source plus a synthesised time of day, never before event_time.'
+    transformSourceObjects:
+    - event.emitted_at
+  - name: published_at
+    logicalType: timestamp
+    physicalType: timestamp
+    required: true
+    classification: technical
+    description: Wall-clock moment the replayer wrote the file (for end-to-end latency).
+    transformSourceObjects:
+    - event.published_at
+  - name: source_system
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: Source system installation (co_sistema_origem); the routing key of the stream.
+    transformSourceObjects:
+    - event.source_system
+  - name: establishment_code
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: 'Facility (CNES) that sent the record: the ''device'' of this IoT-style stream.'
+    transformSourceObjects:
+    - event.establishment_code
+  - name: dose_id
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: co_documento of the payload, repeated in the envelope as the business key for deduplication.
+    transformSourceObjects:
+    - event.dose_id
+  - name: co_documento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: id
+    description: Identifier (UUID) of the FHIR document in the RNDS; one per dose record.
+    transformSourceObjects:
+    - event.payload.co_documento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: pseudonym
+    description: Pseudonymous patient identifier assigned by the RNDS (hash).
+    transformSourceObjects:
+    - event.payload.co_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: tp_sexo_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: 'Biological sex: F, M or I (indeterminate).'
+    transformSourceObjects:
+    - event.payload.tp_sexo_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_raca_cor_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Race/colour code (01 white, 02 black, 03 brown, 04 yellow, 05 indigenous, 99 not informed).
+    transformSourceObjects:
+    - event.payload.co_raca_cor_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_raca_cor_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Race/colour name.
+    transformSourceObjects:
+    - event.payload.no_raca_cor_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_municipio_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Residence municipality, 6-digit DATASUS code (IBGE code without check digit); 999999
+      = unknown.
+    transformSourceObjects:
+    - event.payload.co_municipio_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_pais_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Residence country code (10 = Brazil).
+    transformSourceObjects:
+    - event.payload.co_pais_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_municipio_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Residence municipality name.
+    transformSourceObjects:
+    - event.payload.no_municipio_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_pais_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Residence country name.
+    transformSourceObjects:
+    - event.payload.no_pais_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: sg_uf_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Residence UF (state) acronym.
+    transformSourceObjects:
+    - event.payload.sg_uf_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: nu_cep_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: First 5 digits of the residence postal code (CEP). The PDF dictionary wrongly calls it
+      'UF name'.
+    transformSourceObjects:
+    - event.payload.nu_cep_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_nacionalidade_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: 'Nationality: B Brazilian, E foreign, N naturalised.'
+    transformSourceObjects:
+    - event.payload.ds_nacionalidade_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_etnia_indigena_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Indigenous ethnicity name.
+    transformSourceObjects:
+    - event.payload.no_etnia_indigena_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_etnia_indigena_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Indigenous ethnicity code.
+    transformSourceObjects:
+    - event.payload.co_etnia_indigena_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_cnes_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Health facility code in the national registry (CNES), 7 digits.
+    transformSourceObjects:
+    - event.payload.co_cnes_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_razao_social_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Facility legal name in CNES.
+    transformSourceObjects:
+    - event.payload.no_razao_social_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_fantasia_estalecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Facility trade name (column name keeps the source typo).
+    transformSourceObjects:
+    - event.payload.no_fantasia_estalecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_municipio_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Facility municipality, 6-digit DATASUS code.
+    transformSourceObjects:
+    - event.payload.co_municipio_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_municipio_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Facility municipality name.
+    transformSourceObjects:
+    - event.payload.no_municipio_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: sg_uf_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Facility UF acronym.
+    transformSourceObjects:
+    - event.payload.sg_uf_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_troca_documento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: id
+    description: Document that this record replaces or alters (update semantics).
+    transformSourceObjects:
+    - event.payload.co_troca_documento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_vacina
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Vaccine (immunobiological) code.
+    transformSourceObjects:
+    - event.payload.co_vacina
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: sg_imunobiologico
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: 'Vaccine acronym (PDF name: sg_vacina).'
+    transformSourceObjects:
+    - event.payload.sg_imunobiologico
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: dt_vacina
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Vaccination date, YYYY-MM-DD (event time).
+    transformSourceObjects:
+    - event.payload.dt_vacina
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_dose_vacina
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Dose code.
+    transformSourceObjects:
+    - event.payload.co_dose_vacina
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_tipo_dose
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: 'Dose description, e.g. ''1ª Dose'', ''Única'', ''Reforço'' (PDF name: ds_dose_vacina).'
+    transformSourceObjects:
+    - event.payload.ds_tipo_dose
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_local_aplicacao
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Body site code.
+    transformSourceObjects:
+    - event.payload.co_local_aplicacao
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_local_aplicacao
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Body site description.
+    transformSourceObjects:
+    - event.payload.ds_local_aplicacao
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_via_administracao
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Administration route code.
+    transformSourceObjects:
+    - event.payload.co_via_administracao
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_via_administracao
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Administration route description.
+    transformSourceObjects:
+    - event.payload.ds_via_administracao
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_lote_vacina
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Vaccine lot (free text).
+    transformSourceObjects:
+    - event.payload.co_lote_vacina
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_vacina_fabricante
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Manufacturer name (free text).
+    transformSourceObjects:
+    - event.payload.ds_vacina_fabricante
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: dt_entrada_rnds
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Date the record entered the RNDS, YYYY-MM-DD (processing time; a date, not a timestamp).
+    transformSourceObjects:
+    - event.payload.dt_entrada_rnds
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_sistema_origem
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Code of the source system installation that sent the record.
+    transformSourceObjects:
+    - event.payload.co_sistema_origem
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_sistema_origem
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Source system name (free text).
+    transformSourceObjects:
+    - event.payload.ds_sistema_origem
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: st_documento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Document status (only 'final' observed).
+    transformSourceObjects:
+    - event.payload.st_documento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_estrategia_vacinacao
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Vaccination strategy code (1 = routine).
+    transformSourceObjects:
+    - event.payload.co_estrategia_vacinacao
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_estrategia
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: 'Vaccination strategy name (PDF name: ds_estrategia_vacinacao).'
+    transformSourceObjects:
+    - event.payload.no_estrategia
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_origem_registro
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: 'Record origin: 01 transcription from the vaccination card, 02 vaccinated abroad.'
+    transformSourceObjects:
+    - event.payload.co_origem_registro
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_origem_registro
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: Record origin description.
+    transformSourceObjects:
+    - event.payload.ds_origem_registro
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_vacina_grupo_atendimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Priority group code.
+    transformSourceObjects:
+    - event.payload.co_vacina_grupo_atendimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_grupo_atendimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Priority group name.
+    transformSourceObjects:
+    - event.payload.no_grupo_atendimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_categoria
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Priority category code (includes comorbidities and other sensitive groups).
+    transformSourceObjects:
+    - event.payload.co_categoria
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_categoria
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Priority category name.
+    transformSourceObjects:
+    - event.payload.ds_categoria
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_vacina_fabricante
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Manufacturer code.
+    transformSourceObjects:
+    - event.payload.co_vacina_fabricante
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_nome
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: 'Vaccine full name (PDF name: ds_vacina).'
+    transformSourceObjects:
+    - event.payload.ds_nome
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_condicao_maternal
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Maternal condition (pregnant, puerperal, none).
+    transformSourceObjects:
+    - event.payload.ds_condicao_maternal
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_tipo_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: CNES facility type code.
+    transformSourceObjects:
+    - event.payload.co_tipo_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_tipo_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: CNES facility type name.
+    transformSourceObjects:
+    - event.payload.ds_tipo_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_natureza_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: CNES facility legal nature code.
+    transformSourceObjects:
+    - event.payload.co_natureza_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: ds_natureza_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: CNES facility legal nature name.
+    transformSourceObjects:
+    - event.payload.ds_natureza_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: nu_idade_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Age in whole years at vaccination (0 = under one year).
+    transformSourceObjects:
+    - event.payload.nu_idade_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: co_condicao_maternal
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: sensitive
+    description: Maternal condition code.
+    transformSourceObjects:
+    - event.payload.co_condicao_maternal
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_uf_paciente
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: quasi
+    description: Residence UF name.
+    transformSourceObjects:
+    - event.payload.no_uf_paciente
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: no_uf_estabelecimento
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: org
+    description: Facility UF name.
+    transformSourceObjects:
+    - event.payload.no_uf_estabelecimento
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: dt_deletado_rnds
+    logicalType: string
+    physicalType: string
+    required: false
+    classification: operational
+    description: 'Deletion date in the RNDS (PDF name: dt_deleted); empty in all samples.'
+    transformSourceObjects:
+    - event.payload.dt_deletado_rnds
+    transformLogic: payload field flattened into a column, text unchanged
+  - name: _source_file
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: Landing JSON-lines file the event came from.
+  - name: _batch_id
+    logicalType: string
+    physicalType: string
+    required: true
+    classification: technical
+    description: run_id-micro_batch_id that wrote the row.
+  - name: _ingested_at
+    logicalType: timestamp
+    physicalType: timestamp
+    required: true
+    classification: technical
+    description: When the row was written to bronze (UTC).
+  - name: _ingest_date
+    logicalType: date
+    physicalType: date
+    required: true
+    classification: technical
+    description: Ingestion date; partition column.
+    partitioned: true
+    partitionKeyPosition: 1
+  quality:
+  - name: envelope_complete
+    type: library
+    metric: nullValues
+    mustBe: 0
+    arguments:
+      properties:
+      - event_id
+      - event_time
+      - emitted_at
+      - dose_id
+    dimension: completeness
+    severity: error
+    description: Every event has an id, both clocks and a business key.
+  - name: emitted_not_before_event
+    type: sql
+    mustBe: 0
+    query: SELECT COUNT(*) FROM ${object} WHERE emitted_at < event_time
+    dimension: consistency
+    severity: error
+    description: A record cannot reach the RNDS before the vaccination.
+  - name: redeliveries_are_rare
+    type: sql
+    mustBeLessOrEqualTo: 5
+    unit: percent
+    query: SELECT 100.0 * (COUNT(*) - COUNT(DISTINCT event_id)) / COUNT(*) FROM ${object}
+    dimension: uniqueness
+    severity: warning
+    description: At-least-once redelivery stays below 5 % of events.
+slaProperties:
+- property: latency
+  value: 30
+  unit: s
+  description: An event is in bronze at most ~2 trigger intervals (10 s trigger) after the replayer publishes
+    it.
+- property: retention
+  value: 3
+  unit: y
+team:
+  name: vaxlake
+  description: Portfolio project team (single maintainer).
+  members:
+  - username: Andrielly-hsc
+    role: Data product owner and data engineer
+support:
+- channel: github-issues
+  url: https://github.com/Andrielly-hsc/sus-vaccination-lakehouse/issues
+  description: Report contract violations and questions as GitHub issues.
+tags:
+- bronze
+- streaming
+- si-pni
+customProperties:
+- property: layer
+  value: bronze
+- property: sourceContract
+  value: vaxlake-source-sipni-doses
+- property: deliverySemantics
+  value: at-least-once
+contractCreatedTs: '2026-11-30T00:00:00-03:00'
